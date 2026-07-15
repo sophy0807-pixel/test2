@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고등학교 화학Ⅰ - 화학 반응식 마스터</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .quiz-title {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        /* 물질 카드 보관함 (위쪽 화면) */
+        .pool-section {
+            background-color: #eef2f3;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            border: 2px dashed #bdc3c7;
+        }
+
+        .pool-title {
+            font-size: 1rem;
+            color: #34495e;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .card-pool {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .mol-card {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: grab;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.16);
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .mol-card:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        /* 화학 반응식 구역 (아래쪽 화면) */
+        .equation-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .slot-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* 계수 조절 버튼 */
+        .coeff-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .coeff-btn {
+            background: #7f8c8d;
+            color: white;
+            border: none;
+            width: 26px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .coeff-btn:hover {
+            background: #34495e;
+        }
+
+        .coeff-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            width: 25px;
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        /* 드래그 네모 박스 */
+        .drop-zone {
+            width: 110px;
+            height: 60px;
+            border: 3px dashed #bdc3c7;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: #fafafa;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .drop-zone.hovered {
+            border-color: #2ecc71;
+            background: #eafaf1;
+        }
+
+        .drop-zone .mol-card {
+            width: 80%;
+            height: 60%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            box-shadow: none;
+        }
+
+        .operator {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #7f8c8d;
+            margin: 0 5px;
+        }
+
+        /* 하단 메뉴 및 버튼 */
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .check-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transition: background 0.2s;
+        }
+
+        .check-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .select-reaction {
+            padding: 10px 15px;
+            font-size: 1rem;
+            border-radius: 5px;
+            border: 1px solid #bdc3c7;
+            background: white;
+            cursor: pointer;
+        }
+
+        /* 정답 / 오답 애니메이션 오버레이 */
+        .feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+
+        .feedback-mark {
+            font-size: 15rem;
+            font-weight: bold;
+            transform: scale(0.5);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .overlay-correct {
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .overlay-correct .feedback-mark {
+            color: #e74c3c; /* 빨간색 큰 동그라미 */
+        }
+
+        .overlay-incorrect {
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .overlay-incorrect .feedback-mark {
+            color: #7f8c8d; /* 엑스 표시 */
+        }
+
+        .show-feedback {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .show-feedback .feedback-mark {
+            transform: scale(1);
+        }
+        
+        .hint-text {
+            font-size: 0.85rem;
+            color: #95a5a6;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>화학 반응식 퀴즈 체험관</h1>
+        <div class="quiz-title" id="current-reaction-title">반응을 선택해주세요.</div>
+
+        <!-- 물질 카드 보관함 (위쪽) -->
+        <div class="pool-section">
+            <div class="pool-title">🧪 물질 카드 보관함 (원하는 분자를 아래 네모로 드래그하세요)</div>
+            <div class="card-pool" id="card-pool">
+                <!-- 자바스크립트에서 카드가 동적으로 생성됩니다 -->
+            </div>
+        </div>
+
+        <!-- 화학 반응식 조작 구역 (아래쪽) -->
+        <div class="equation-area">
+            <!-- 반응물 1 -->
+            <div class="slot-container">
+                <div class="coeff-control">
+                    <button class="coeff-btn" onclick="changeCoeff('r1', 1)">▲</button>
+                    <div class="coeff-display" id="r1-coeff">1</div>
+                    <button class="coeff-btn" onclick="changeCoeff('r1', -1)">▼</button>
+                </div>
+                <div class="drop-zone" id="r1-slot" data-slot="r1" ondragover="allowDrop(event)" ondrop="drop(event)" ondragleave="dragLeave(event)" ondblclick="clearSlot('r1-slot')"></div>
+            </div>
+
+            <div class="operator">+</div>
+
+            <!-- 반응물 2 -->
+            <div class="slot-container">
+                <div class="coeff-control">
+                    <button class="coeff-btn" onclick="changeCoeff('r2', 1)">▲</button>
+                    <div class="coeff-display" id="r2-coeff">1</div>
+                    <button class="coeff-btn" onclick="changeCoeff('r2', -1)">▼</button>
+                </div>
+                <div class="drop-zone" id="r2-slot" data-slot="r2" ondragover="allowDrop(event)" ondrop="drop(event)" ondragleave="dragLeave(event)" ondblclick="clearSlot('r2-slot')"></div>
+            </div>
+
+            <div class="operator">→</div>
+
+            <!-- 생성물 1 -->
+            <div class="slot-container">
+                <div class="coeff-control">
+                    <button class="coeff-btn" onclick="changeCoeff('p1', 1)">▲</button>
+                    <div class="coeff-display" id="p1-coeff">1</div>
+                    <button class="coeff-btn" onclick="changeCoeff('p1', -1)">▼</button>
+                </div>
+                <div class="drop-zone" id="p1-slot" data-slot="p1" ondragover="allowDrop(event)" ondrop="drop(event)" ondragleave="dragLeave(event)" ondblclick="clearSlot('p1-slot')"></div>
+            </div>
+
+            <div class="operator">+</div>
+
+            <!-- 생성물 2 -->
+            <div class="slot-container">
+                <div class="coeff-control">
+                    <button class="coeff-btn" onclick="changeCoeff('p2', 1)">▲</button>
+                    <div class="coeff-display" id="p2-coeff">1</div>
+                    <button class="coeff-btn" onclick="changeCoeff('p2', -1)">▼</button>
+                </div>
+                <div class="drop-zone" id="p2-slot" data-slot="p2" ondragover="allowDrop(event)" ondrop="drop(event)" ondragleave="dragLeave(event)" ondblclick="clearSlot('p2-slot')"></div>
+            </div>
+        </div>
+        <div class="hint-text">* 네모 상자를 더블클릭하면 배치된 카드가 사라집니다. 계수가 1일 때는 보통 생략하지만, 여기서는 1로 맞추면 됩니다!</div>
+
+        <!-- 하단 메뉴 컨트롤 -->
+        <div class="control-section">
+            <button class="check-btn" onclick="checkAnswer()">정답 확인</button>
+            
+            <div class="nav-menu">
+                <label for="reaction-select" style="font-weight: bold; color: #34495e;">다른 반응 선택:</label>
+                <select id="reaction-select" class="select-reaction" onchange="selectReaction(this.value)">
+                    <!-- 자바스크립트에서 옵션 생성 -->
+                </select>
+                <button class="select-reaction" style="background: #34495e; color: white; border: none;" onclick="nextReaction()">다음 반응 ➔</button>
+            </div>
+        </div>
+
+        <!-- 결과 피드백 오버레이 -->
+        <div class="feedback-overlay" id="feedback-overlay" onclick="closeFeedback()">
+            <div class="feedback-mark" id="feedback-mark">○</div>
+        </div>
+    </div>
+
+    <script>
+        // 고등학교 화학1 과정의 주요 2+2 반응 데이터 정의
+        const reactionsData = [
+            {
+                title: "1. 메테인(CH₄)의 연소 반응",
+                // 정답 판정용 딕셔너리 (반응물끼리, 생성물끼리는 자리가 바뀌어도 정답 처리되도록 구현)
+                reactants: { "CH₄": 1, "O₂": 2 },
+                products: { "CO₂": 1, "H₂O": 2 }
+            },
+            {
+                title: "2. 프로페인(C₃H₈)의 연소 반응",
+                reactants: { "C₃H₈": 1, "O₂": 5 },
+                products: { "CO₂": 3, "H₂O": 4 }
+            },
+            {
+                title: "3. 에탄올(C₂H₅OH)의 연소 반응",
+                reactants: { "C₂H₅OH": 1, "O₂": 3 },
+                products: { "CO₂": 2, "H₂O": 3 }
+            },
+            {
+                title: "4. 묽은 염산과 아연(Zn)의 반응",
+                reactants: { "Zn": 1, "HCl": 2 },
+                products: { "ZnCl₂": 1, "H₂": 1 }
+            }
+        ];
+
+        // 전체 퀴즈에서 사용되는 분자식 풀 (중복 제거용)
+        const allMolecules = ["CH₄", "O₂", "CO₂", "H₂O", "C₃H₈", "C₂H₅OH", "Zn", "HCl", "ZnCl₂", "H₂"];
+
+        let currentIdx = 0;
+        let coefficients = { r1: 1, r2: 1, p1: 1, p2: 1 };
+
+        // 초기화 함수
+        window.onload = function() {
+            initPool();
+            initSelectMenu();
+            loadReaction(0);
+        };
+
+        // 분자 카드 생성
+        function initPool() {
+            const pool = document.getElementById("card-pool");
+            allMolecules.forEach(mol => {
+                const card = document.createElement("div");
+                card.className = "mol-card";
+                card.draggable = true;
+                card.id = "card-" + mol;
+                card.innerHTML = formatSubscripts(mol);
+                card.setAttribute("data-mol", mol);
+                card.addEventListener("dragstart", dragStart);
+                pool.appendChild(card);
+            });
+        }
+
+        // 셀렉트 메뉴 옵션 생성
+        function initSelectMenu() {
+            const select = document.getElementById("reaction-select");
+            reactionsData.forEach((reac, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.innerText = reac.title;
+                select.appendChild(opt);
+            });
+        }
+
+        // 분자식 화학 기호 서브스크립트(아래 첨자) 변환 함수 (예: CH4 -> CH₄)
+        function formatSubscripts(text) {
+            return text.replace(/([0-9]+)/g, "<sub>$1</sub>");
+        }
+
+        // 반응식 로드
+        function loadReaction(idx) {
+            currentIdx = idx;
+            document.getElementById("reaction-select").value = idx;
+            document.getElementById("current-reaction-title").innerText = reactionsData[idx].title;
+            
+            // 상태 리셋
+            const slots = ['r1-slot', 'r2-slot', 'p1-slot', 'p2-slot'];
+            slots.forEach(slotId => clearSlot(slotId));
+
+            const keys = ['r1', 'r2', 'p1', 'p2'];
+            keys.forEach(key => {
+                coefficients[key] = 1;
+                document.getElementById(`${key}-coeff`).innerText = 1;
+            });
+        }
+
+        // 계수 변경 컨트롤
+        function changeCoeff(key, val) {
+            let current = coefficients[key];
+            current += val;
+            if (current < 1) current = 1;
+            if (current > 10) current = 10; // 최대 계수 한계선
+            coefficients[key] = current;
+            document.getElementById(`${key}-coeff`).innerText = current;
+        }
+
+        // 드래그 앤 드롭 API 관련 함수들
+        function dragStart(e) {
+            e.dataTransfer.setData("text/plain", e.target.getAttribute("data-mol"));
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+            e.target.closest('.drop-zone').classList.add('hovered');
+        }
+
+        function dragLeave(e) {
+            e.target.closest('.drop-zone').classList.remove('hovered');
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const zone = e.target.closest('.drop-zone');
+            zone.classList.remove('hovered');
+            
+            const mol = e.dataTransfer.getData("text/plain");
+            if(mol) {
+                zone.setAttribute("data-mol", mol);
+                zone.innerHTML = `<div class="mol-card" style="background:#2ecc71;">${formatSubscripts(mol)}</div>`;
+            }
+        }
+
+        function clearSlot(slotId) {
+            const zone = document.getElementById(slotId);
+            zone.removeAttribute("data-mol");
+            zone.innerHTML = "";
+        }
+
+        function selectReaction(val) {
+            loadReaction(parseInt(val));
+        }
+
+        function nextReaction() {
+            let nextIdx = currentIdx + 1;
+            if(nextIdx >= reactionsData.length) {
+                nextIdx = 0; // 한 바퀴 돌면 다시 처음으로
+            }
+            loadReaction(nextIdx);
+        }
+
+        // 사운드 합성기 (Web Audio API 활용 - 딩동댕 & 엑스 효과음)
+        function playSound(isCorrect) {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                
+                if (isCorrect) {
+                    // 딩~동~댕 맑은 실로폰 소리 구현
+                    const now = ctx.currentTime;
+                    // '딩'음 (도)
+                    createTone(ctx, 523.25, now, 0.3); 
+                    // '동'음 (미)
+                    createTone(ctx, 659.25, now + 0.2, 0.3);
+                    // '댕'음 (솔)
+                    createTone(ctx, 783.99, now + 0.4, 0.5);
+                } else {
+                    // '뿡-' 낮은 오답음 구현
+                    const now = ctx.currentTime;
+                    createTone(ctx, 180, now, 0.4, 'sawtooth');
+                }
+            } catch (e) {
+                console.log("오디오를 지원하지 않는 브라우저이거나 차단되었습니다.");
+            }
+        }
+
+        function createTone(ctx, freq, start, duration, type = 'sine') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+            
+            gain.gain.setValueAtTime(0.3, start);
+            gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.start(start);
+            osc.stop(start + duration);
+        }
+
+        // 정답 검증 로직
+        function checkAnswer() {
+            const currentReaction = reactionsData[currentIdx];
+            
+            // 학생이 배치한 데이터 수집
+            const r1Mol = document.getElementById("r1-slot").getAttribute("data-mol");
+            const r2Mol = document.getElementById("r2-slot").getAttribute("data-mol");
+            const p1Mol = document.getElementById("p1-slot").getAttribute("data-mol");
+            const p2Mol = document.getElementById("p2-slot").getAttribute("data-mol");
+
+            // 빈 칸이 있는지 확인
+            if(!r1Mol || !r2Mol || !p1Mol || !p2Mol) {
+                alert("모든 네모 상자에 분자 카드를 채워주세요!");
+                return;
+            }
+
+            // 학생이 제출한 반응물 묶음과 생성물 묶음 구성
+            const studentReactants = {};
+            studentReactants[r1Mol] = coefficients.r1;
+            // 같은 물질을 두 군데에 배치했을 경우를 대비해 누적 연산 처리
+            studentReactants[r2Mol] = (studentReactants[r2Mol] || 0) + coefficients.r2;
+
+            const studentProducts = {};
+            studentProducts[p1Mol] = coefficients.p1;
+            studentProducts[p2Mol] = (studentProducts[p2Mol] || 0) + coefficients.p2;
+
+            // 정답 매칭 검사
+            const isReactantsCorrect = compareObjects(studentReactants, currentReaction.reactants);
+            const isProductsCorrect = compareObjects(studentProducts, currentReaction.products);
+
+            const overlay = document.getElementById("feedback-overlay");
+            const mark = document.getElementById("feedback-mark");
+
+            if(isReactantsCorrect && isProductsCorrect) {
+                // 딩동댕 정답 처리
+                overlay.className = "feedback-overlay overlay-correct show-feedback";
+                mark.innerText = "○";
+                playSound(true);
+            } else {
+                // 오답 처리
+                overlay.className = "feedback-overlay overlay-incorrect show-feedback";
+                mark.innerText = "✕";
+                playSound(false);
+            }
+
+            // 2초 후에 정답 피드백 창 자동으로 닫기
+            setTimeout(closeFeedback, 2000);
+        }
+
+        // 두 객체(정답 맵 vs 유저 제출 맵)의 키와 값이 완벽히 일치하는지 비교하는 헬퍼 함수
+        function compareObjects(obj1, obj2) {
+            const keys1 = Object.keys(obj1);
+            const keys2 = Object.keys(obj2);
+            if(keys1.length !== keys2.length) return false;
+            for(let key of keys1) {
+                if(obj1[key] !== obj2[key]) return false;
+            }
+            return true;
+        }
+
+        function closeFeedback() {
+            document.getElementById("feedback-overlay").classList.remove("show-feedback");
+        }
+    </script>
+</body>
+</html>
